@@ -1,0 +1,744 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Oak &amp; Bean · Order from your table</title>
+<style>
+:root{--bg:#F7F7F3;--card:#fff;--ink:#17251F;--green:#1F4D3C;--on:#fff;--tint:#E1ECE5;--line:#D9DDD8;--muted:#5E6B64;--gold:#F4C542;--page:#E4E7E2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121A16;--card:#1B2620;--ink:#EEF3EF;--green:#5FB38D;--on:#0E1713;--tint:#24352D;--line:#2E3D35;--muted:#9AAAA1;--page:#0B110E;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121A16;--card:#1B2620;--ink:#EEF3EF;--green:#5FB38D;--on:#0E1713;--tint:#24352D;--line:#2E3D35;--muted:#9AAAA1;--page:#0B110E;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;margin:0}
+body{background:var(--page);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
+.app{max-width:430px;min-height:100dvh;margin:0 auto;background:var(--bg);padding:16px 20px 170px}
+.bar{display:flex;align-items:center;gap:12px}
+.logo,.av{flex:none;width:42px;height:42px;border-radius:50%;background:var(--green);color:var(--on);display:grid;place-items:center;font-weight:700;font-size:.85rem}
+.brand{font-weight:700;font-size:1.2rem}
+.table{margin-left:auto;background:var(--tint);color:var(--green);font-weight:600;padding:8px 16px;border-radius:99px}
+h1{font-size:1.85rem;line-height:1.15;margin:20px 0 14px}
+h2{font-size:1.35rem}
+.sub,small,.muted{color:var(--muted)}
+.sub{margin:0 0 14px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+input{width:100%;height:50px;padding:0 16px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);margin:4px 0 8px}
+.chips{display:flex;gap:8px;margin:8px 0 12px;overflow-x:auto;padding:4px 0}
+.chip{flex:none;padding:10px 18px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);font-weight:600}
+.chip[aria-pressed=true]{background:var(--green);border-color:var(--green);color:var(--on)}
+.item{display:flex;align-items:center;gap:14px}
+.ico{flex:none;width:64px;height:64px;border-radius:14px;background:var(--tint);color:var(--green);display:grid;place-items:center}
+.info{flex:1;min-width:0}
+.info b{display:block;font-size:1.05rem}
+.info p{font-size:.9rem;color:var(--muted);margin:3px 0 5px}
+.round{flex:none;width:50px;height:50px;border-radius:50%;background:var(--green);color:var(--on);font-size:1.6rem}
+.step{flex:none;display:flex;align-items:center;background:var(--tint);border-radius:99px;padding:3px}
+.step button{width:40px;height:40px;border-radius:50%;background:var(--green);color:var(--on);font-size:1.2rem}
+.step span{min-width:26px;text-align:center;font-weight:600}
+.cust{display:block;margin-top:8px;min-height:44px;padding:0 18px;border-radius:99px;border:2px solid var(--green);color:var(--green);font-weight:700}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:58px;padding:0 16px;margin-bottom:10px;border-radius:14px;border:2px solid var(--line);background:var(--card);font-weight:600}
+.opt[aria-pressed=true]{border-color:var(--green);background:var(--tint)}
+.r{display:flex;justify-content:space-between;gap:12px;padding:4px 0}
+.r.t{font-weight:700;font-size:1.2rem;padding-top:10px}
+.line{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.btn{width:100%;min-height:56px;margin-top:12px;border-radius:99px;background:var(--green);color:var(--on);font-weight:700;font-size:1.05rem}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.sec{background:none;border:1.5px solid var(--green);color:var(--green)}
+.float{position:fixed;left:16px;right:16px;max-width:390px;margin:0 auto;bottom:calc(78px + env(safe-area-inset-bottom,0px));display:none;justify-content:space-between;background:var(--ink);color:var(--bg);padding:14px 22px;border-radius:99px;font-weight:600;z-index:4}
+.float.show{display:flex}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;background:var(--card);border-top:1.5px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tab{flex:1;max-width:143px;min-height:62px;color:var(--muted);font-weight:600}
+.tab[aria-current=page]{color:var(--green);box-shadow:inset 0 3px var(--green)}
+.badge{display:inline-block;margin-left:6px;min-width:20px;border-radius:99px;background:var(--gold);color:#17251F;font-size:.75rem}
+.seg{display:flex;gap:8px;margin-bottom:14px}.seg .chip{flex:1}
+.err{color:#D2453B;font-size:.9rem}
+dialog{border:0;padding:22px 22px calc(22px + env(safe-area-inset-bottom,0px));width:100%;max-width:430px;margin:auto auto 0;max-height:94dvh;border-radius:26px 26px 0 0;background:var(--bg);color:var(--ink);overflow:auto}
+dialog::backdrop{background:rgba(10,18,14,.6)}
+.warn{padding:12px 14px;border-radius:14px;background:#FFF1CC;color:#5A4200;margin:12px 0}
+.toast{position:fixed;left:16px;right:16px;margin:0 auto;width:fit-content;bottom:calc(150px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:99px;font-weight:600;text-align:center;opacity:0;pointer-events:none;z-index:50;transition:opacity .2s}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<main class="app">
+  <header class="bar">
+    <div class="logo" aria-hidden="true">O&amp;B</div>
+    <span class="brand">Oak &amp; Bean</span>
+    <span class="table">Table <span class="tbl">--</span></span>
+  </header>
+
+  <section id="v-menu">
+    <h1>What can we get you?</h1>
+    <input id="q" type="search" placeholder="Search the menu" aria-label="Search the menu" autocomplete="off">
+    <div class="chips" id="chips" role="group" aria-label="Menu categories"></div>
+    <div id="list"></div>
+    <section class="card" id="order">
+      <h2>Your order</h2>
+      <div id="lines"></div>
+      <div id="sums"></div>
+      <button class="btn" id="place">Place order</button>
+    </section>
+  </section>
+
+  <section id="v-orders" hidden>
+    <h1>My orders</h1>
+    <p class="sub">Everything ordered from this device. No account needed.</p>
+    <div class="chips" id="filters"></div>
+    <div id="olist"></div>
+  </section>
+
+  <section id="v-acct" hidden>
+    <h1>Account</h1>
+    <div id="acct"></div>
+  </section>
+</main>
+
+<button class="float" id="float"></button>
+
+<nav class="tabs" aria-label="Main">
+  <button class="tab" data-tab="menu" aria-current="page">Menu</button>
+  <button class="tab" data-tab="orders">Orders<span class="badge" id="badge" hidden></span></button>
+  <button class="tab" data-tab="acct">Account</button>
+</nav>
+
+<dialog id="opt" aria-labelledby="oth">
+  <h2 id="oth"></h2>
+  <p class="sub" id="osub"></p>
+  <div id="obody"></div>
+  <button class="btn" data-close="opt" id="odone">Done</button>
+</dialog>
+
+<dialog id="confirm" aria-labelledby="ch">
+  <h2 id="ch">Confirm your order</h2>
+  <p class="sub">Check your items, then scan the QR code on your current table.</p>
+  <div class="card" id="clines"></div>
+  <label for="cname">Your name (optional)</label>
+  <input id="cname" autocomplete="name">
+  <button class="btn" id="next">Continue</button>
+  <button class="btn sec" data-close="confirm">Back to my order</button>
+</dialog>
+
+<dialog id="warn" aria-labelledby="wh">
+  <h2 id="wh">Before you send</h2>
+  <p class="warn">Once sent, your order goes straight to the kitchen and <b>cannot be changed or cancelled</b> here. Please check your items, sugar and extras, and tell our staff about any allergies. Payment is at the counter.</p>
+  <div class="card" id="wbody"></div>
+  <button class="btn" id="wyes">Yes, place my order</button>
+  <button class="btn sec" id="wback">Go back and check</button>
+</dialog>
+
+<dialog id="scan" aria-labelledby="scanTitle">
+  <h2 id="scanTitle">Scan your table QR code</h2>
+  <p class="sub">Scan the QR code on the table where you are sitting. This is required for every order.</p>
+  <div id="qr-reader" style="width:100%;margin:12px 0"></div>
+  <p class="err" id="scanErr" role="alert"></p>
+  <button class="btn sec" id="scanCancel" type="button">Cancel</button>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+<script>
+(function(){
+
+var TAX=.08;
+var CATS=["Coffee","Cold drinks","Bakery","Brunch"];
+
+var MENU=[
+["flat",0,"Flat white","Double espresso, silky steamed milk",450,"sugar shot"],
+["capp",0,"Cappuccino","Espresso with thick milk foam",450,"sugar shot"],
+["moch",0,"Mocha","Espresso, dark chocolate, steamed milk",500,"sugar shot"],
+["amer",0,"Americano","Espresso topped with hot water",375,"sugar shot"],
+["iced",1,"Iced latte","Espresso over ice with cold milk",525,"sugar shot ice"],
+["cold",1,"Cold brew","Steeped for 18 hours, served over ice",500,"sugar ice"],
+["lemo",1,"Fresh lemonade","Squeezed to order, lightly sweet",400,"sugar ice"],
+["croi",2,"Butter croissant","Flaky, baked this morning",375,"warm butter"],
+["bana",2,"Banana bread","Toasted, served with salted butter",400,"butter"],
+["muff",2,"Blueberry muffin","Soft crumb with an oat topping",350,"warm butter"],
+["avoc",3,"Avocado toast","Sourdough, smashed avocado, chilli",950,"egg nochilli"],
+["eggs",3,"Eggs on sourdough","Two poached eggs, herb butter",1000,"egg side"],
+["gran",3,"Granola bowl","Yoghurt, seasonal fruit, honey",800,"honey"]
+].map(function(a){
+  return{id:a[0],cat:CATS[a[1]],name:a[2],desc:a[3],p:a[4],opts:a[5].split(" ")};
+});
+
+var O={
+sugar:["Add sugar",0],
+shot:["Extra shot",75],
+ice:["Extra ice",0],
+warm:["Warm it up",0],
+butter:["Extra butter",50],
+egg:["Extra egg",150],
+side:["Chilli sauce on the side",0],
+nochilli:["No chilli",0],
+honey:["Extra honey",0]
+};
+
+var ICON={
+"Coffee":'<path d="M5 9h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5V9z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17M9 3v2M13 3v2"/>',
+"Cold drinks":'<path d="M6 5h12l-1.4 14.2a1.5 1.5 0 0 1-1.5 1.3H8.9a1.5 1.5 0 0 1-1.5-1.3L6 5zM6.4 10h11.2M14 2l-1 3"/>',
+"Bakery":'<path d="M3 14c0-4 4-7 9-7s9 3 9 7c0 1.5-1 2.5-2.5 2.5h-13C4 16.5 3 15.5 3 14zM8 8.5l1.5 7M12 7.5v9M16 8.5l-1.5 7"/>',
+"Brunch":'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/>'
+};
+
+var $=function(s){return document.querySelector(s)};
+var money=function(c){return "$"+(c/100).toFixed(2)};
+var esc=function(s){
+  return String(s).replace(/[&<>"]/g,function(c){
+    return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];
+  });
+};
+var plural=function(n,w){return n+" "+(w||"item")+(n===1?"":"s")};
+
+function load(k,d){
+  try{
+    var v=localStorage.getItem(k);
+    return v?JSON.parse(v):d;
+  }catch(e){return d}
+}
+function save(k,v){
+  try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}
+}
+
+var orders=load("ob_orders_v1",[]);
+var accounts=load("ob_accounts_v1",{});
+var session=load("ob_session_v1",null);
+
+var cart={},mods={},cat="Coffee",query="",tab="menu",filter="all",mode="login",authErr="";
+var STEPS=["Received","Preparing","Ready","Served"];
+
+/*
+  TABLE QR URL FORMAT:
+
+  https://www.democafe.com/table?=12
+  https://www.democafe.com/table?=5
+  https://www.democafe.com/table?=20
+
+  The table number is the value after ?=.
+*/
+
+// Extract the table number from the QR URL.
+function getValidTableNumber(decoded){
+  var value=String(decoded||"").trim();
+
+  try{
+    var u=new URL(value);
+
+    // Require the /table route.
+    if(u.pathname.replace(/\/+$/,"")!=="/table"){
+      return null;
+    }
+
+    // Read the empty query parameter: ?=12
+    var table=u.searchParams.get("");
+
+    // Only accept positive numeric table numbers, up to 6 digits.
+    if(!table || !/^[1-9]\d{0,5}$/.test(table)){
+      return null;
+    }
+
+    return table;
+
+  }catch(e){
+    return null;
+  }
+}
+
+// Read the table number from the URL that opened this page.
+var tb=getValidTableNumber(window.location.href);
+
+// Display the table number in the header.
+function updateTableDisplay(table){
+  tb=table;
+
+  document.querySelectorAll(".tbl").forEach(function(e){
+    e.textContent=table || "--";
+  });
+}
+
+// Initial header update from the incoming QR URL.
+updateTableDisplay(tb);
+
+var orderTable=null;
+var qrScanner=null;
+var scanBusy=false;
+
+function byId(id){
+  return MENU.filter(function(m){return m.id===id})[0];
+}
+function picked(m){
+  var o=mods[m.id]||{};
+  return m.opts.filter(function(k){return o[k]});
+}
+function up(m){
+  return picked(m).reduce(function(s,k){return s+O[k][1]},m.p);
+}
+function optText(m){
+  return picked(m).map(function(k){return O[k][0]}).join(", ");
+}
+function inCart(){
+  return MENU.filter(function(m){return cart[m.id]});
+}
+function totals(){
+  var n=0,s=0;
+  inCart().forEach(function(m){
+    n+=cart[m.id];
+    s+=cart[m.id]*up(m);
+  });
+  var x=Math.round(s*TAX);
+  return{n:n,sub:s,tax:x,tot:s+x};
+}
+function mine(){
+  var me=session?session.email:null;
+  return orders.filter(function(o){
+    return(o.acct||null)===me;
+  }).sort(function(a,b){return b.ts-a.ts});
+}
+function row(a,b,cls){
+  return '<div class="r '+(cls||"")+'"><span>'+a+'</span><span>'+b+'</span></div>';
+}
+function toast(msg){
+  var t=$("#toast");
+  t.textContent=msg;
+  t.classList.add("show");
+  clearTimeout(toast.t);
+  toast.t=setTimeout(function(){t.classList.remove("show")},3000);
+}
+function stepper(id,q){
+  return '<div class="step"><button data-act="dec" data-id="'+id+'" aria-label="Remove one">&minus;</button><span>'+q+'</span><button data-act="inc" data-id="'+id+'" aria-label="Add one">+</button></div>';
+}
+function chips(list,attr,sel){
+  return list.map(function(f){
+    return '<button class="chip" data-'+attr+'="'+f[0]+'" aria-pressed="'+(sel===f[0])+'">'+f[1]+'</button>';
+  }).join("");
+}
+
+function renderMenu(){
+  var q=query.trim().toLowerCase();
+
+  $("#chips").innerHTML=chips(CATS.map(function(c){return[c,c]}),"cat",q?"":cat);
+
+  var rows=MENU.filter(function(m){
+    return q?(m.name+" "+m.desc+" "+m.cat).toLowerCase().indexOf(q)>-1:m.cat===cat;
+  });
+
+  $("#list").innerHTML=rows.map(function(m){
+    var n=cart[m.id]||0,t=optText(m);
+
+    return '<article class="card item"><div class="ico"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICON[m.cat]+'</svg></div><div class="info"><b>'+m.name+'</b><p>'+m.desc+'</p><strong>'+money(up(m))+'</strong>'+
+    (n?(t?'<p>✓ '+t+'</p>':'')+'<button class="cust" data-cust="'+m.id+'">Customise </button>':'')+'</div>'+
+    (n?stepper(m.id,n):'<button class="round" data-act="inc" data-id="'+m.id+'" aria-label="Add '+m.name+'">+</button>')+'</article>';
+  }).join("")||'<p class="sub">Nothing matches. Try a shorter word, like “latte”.</p>';
+
+  var T=totals();
+
+  $("#lines").innerHTML=inCart().map(function(m){
+    var t=optText(m);
+    return '<div class="line"><div class="info"><b>'+m.name+'</b><small>'+money(up(m))+' each'+(t?" · "+t:"")+'</small></div>'+stepper(m.id,cart[m.id])+'<strong>'+money(cart[m.id]*up(m))+'</strong></div>';
+  }).join("")||'<p class="sub">Nothing yet. Tap + to add an item.</p>';
+
+  $("#sums").innerHTML=row("Subtotal",money(T.sub))+row("Tax (8%)",money(T.tax))+row("Total",money(T.tot),"t");
+
+  $("#place").disabled=!T.n;
+  $("#place").textContent="Place order · "+money(T.tot);
+
+  $("#float").classList.toggle("show",T.n>0&&tab==="menu");
+  $("#float").innerHTML="<span>"+plural(T.n)+"</span><span>View order · "+money(T.tot)+"</span>";
+}
+
+function renderOpt(id){
+  var m=byId(id),o=mods[id]||{};
+
+  $("#obody").innerHTML=m.opts.map(function(k){
+    var on=!!o[k];
+    return '<button class="opt" aria-pressed="'+on+'" data-ok="'+k+'" data-oid="'+id+'"><span>'+(on?"☑":"☐")+" "+O[k][0]+'</span><span>'+(O[k][1]?"+"+money(O[k][1]):"Free")+'</span></button>';
+  }).join("");
+
+  $("#odone").textContent="Done · "+money(up(m))+" each";
+}
+function openOpt(id){
+  var n=cart[id]||0;
+  $("#oth").textContent=byId(id).name;
+  $("#osub").textContent="Tap what you’d like."+(n>1?" This applies to all "+n+" in your order.":"");
+  renderOpt(id);
+  $("#opt").showModal();
+}
+
+function renderBadge(){
+  var n=mine().filter(function(o){return(o.status||0)<3}).length;
+  $("#badge").textContent=n;
+  $("#badge").hidden=!n;
+}
+
+function renderOrders(){
+  var list=mine(),isAct=function(o){return(o.status||0)<3},act=list.filter(isAct).length;
+
+  $("#filters").innerHTML=chips([
+    ["all","All ("+list.length+")"],
+    ["active","Active Order ("+act+")"],
+    ["past","Past Order ("+(list.length-act)+")"]
+  ],"f",filter);
+
+  $("#olist").innerHTML=list.filter(function(o){
+    return filter==="all"||(filter==="active"?isAct(o):!isAct(o));
+  }).map(function(o){
+    var when=new Date(o.ts).toLocaleString([],{
+      weekday:"short",day:"numeric",month:"short",year:"numeric",
+      hour:"numeric",minute:"2-digit",second:"2-digit"
+    });
+
+    return '<article class="card">'+row("<b>Order #"+o.id+"</b>","<b>"+STEPS[o.status||0]+"</b>")+'<small>'+when+' · Table '+esc(o.table)+(o.name?" · "+esc(o.name):"")+'</small>'+
+    o.items.map(function(i){
+      return row(i.q+" × "+esc(i.name)+(i.o?"<br><small>"+esc(i.o)+"</small>":""),money(i.q*i.p));
+    }).join("")+row("Total",money(o.tot),"t")+'</article>';
+  }).join("")||'<p class="sub">No orders to show.</p><button class="btn" data-tab="menu">Browse the menu</button>';
+
+  renderBadge();
+}
+
+function renderAcct(){
+  var h;
+
+  if(session){
+    var list=mine();
+    var spent=list.reduce(function(s,o){return s+o.tot},0);
+    var nm=session.name||session.email.split("@")[0];
+
+    h='<div class="card item"><div class="av">'+esc(nm.charAt(0).toUpperCase())+'</div><div class="info"><b>'+esc(nm)+'</b><p>'+esc(session.email)+'</p></div></div><div class="card">'+row("Orders",list.length)+row("Spent",money(spent))+'</div><button class="btn" data-tab="orders">View my orders</button><button class="btn sec" data-logout="1">Log out</button>';
+  }else{
+    var su=mode==="signup";
+
+    h='<p class="sub">Optional. An account keeps your order history on this device. You can always order as a guest.</p><form class="card" id="aform" novalidate><div class="seg">'+
+    ["login","signup"].map(function(x){
+      return '<button type="button" class="chip" data-m="'+x+'" aria-pressed="'+(mode===x)+'">'+(x==="login"?"Log in":"Sign up")+'</button>';
+    }).join("")+'</div>'+
+    (su?'<label for="aname">Name (optional)</label><input id="aname" autocomplete="name">':'')+
+    '<label for="aemail">Email</label><input id="aemail" type="email" autocomplete="email"><label for="apw">Password</label><input id="apw" type="password" placeholder="At least 6 characters" autocomplete="'+(su?"new":"current")+'-password"><p class="err" id="aerr" role="alert">'+authErr+'</p><button class="btn" type="submit">'+(su?"Create account":"Log in")+'</button><button class="btn sec" type="button" data-tab="menu">Continue as guest</button></form>';
+  }
+
+  $("#acct").innerHTML=h;
+}
+
+function hash(s){
+  if(window.crypto&&crypto.subtle){
+    return crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)).then(function(b){
+      return Array.from(new Uint8Array(b),function(x){
+        return("0"+x.toString(16)).slice(-2);
+      }).join("");
+    });
+  }
+  return Promise.resolve(btoa(unescape(encodeURIComponent(s))));
+}
+
+function signIn(email,name){
+  session={email:email,name:name};
+  save("ob_session_v1",session);
+
+  orders.forEach(function(o){
+    if(!o.acct)o.acct=email;
+  });
+
+  save("ob_orders_v1",orders);
+  authErr="";
+  renderAcct();
+  renderBadge();
+  toast("Welcome, "+name);
+}
+
+function show(t){
+  tab=t;
+
+  ["menu","orders","acct"].forEach(function(v){
+    $("#v-"+v).hidden=v!==t;
+  });
+
+  document.querySelectorAll(".tab").forEach(function(b){
+    if(b.dataset.tab===t)b.setAttribute("aria-current","page");
+    else b.removeAttribute("aria-current");
+  });
+
+  if(t==="orders")renderOrders();
+  if(t==="acct"){authErr="";renderAcct()}
+
+  renderMenu();
+  scrollTo(0,0);
+}
+
+document.addEventListener("click",function(e){
+  var b=e.target.closest("button");
+  if(!b)return;
+
+  var d=b.dataset;
+
+  if(d.cust)openOpt(d.cust);
+
+  else if(d.ok){
+    var o=mods[d.oid]||(mods[d.oid]={});
+    o[d.ok]=!o[d.ok];
+    renderOpt(d.oid);
+    renderMenu();
+    $('#obody [data-ok="'+d.ok+'"]').focus();
+  }
+
+  else if(d.close)$("#"+d.close).close();
+
+  else if(d.act){
+    cart[d.id]=Math.max(0,(cart[d.id]||0)+(d.act==="inc"?1:-1));
+
+    if(!cart[d.id]){
+      delete cart[d.id];
+      delete mods[d.id];
+    }
+
+    renderMenu();
+
+    var f=$('[data-act="'+d.act+'"][data-id="'+d.id+'"]')||$('[data-act="inc"][data-id="'+d.id+'"]');
+    if(f)f.focus();
+  }
+
+  else if(d.cat){
+    cat=d.cat;
+    query="";
+    $("#q").value="";
+    renderMenu();
+  }
+
+  else if(d.tab)show(d.tab);
+  else if(d.f){filter=d.f;renderOrders()}
+  else if(d.m){mode=d.m;authErr="";renderAcct()}
+
+  else if(d.logout){
+    session=null;
+    save("ob_session_v1",null);
+    renderAcct();
+    renderBadge();
+    toast("Logged out");
+  }
+});
+
+$("#q").addEventListener("input",function(e){
+  query=e.target.value;
+  renderMenu();
+});
+
+$("#float").addEventListener("click",function(){
+  $("#order").scrollIntoView({behavior:"smooth"});
+});
+
+["opt","confirm","warn","scan"].forEach(function(id){
+  $("#"+id).addEventListener("click",function(e){
+    if(e.target===this)this.close();
+  });
+});
+
+$("#place").addEventListener("click",function(){
+  var T=totals();
+  if(!T.n)return;
+
+  $("#clines").innerHTML=inCart().map(function(m){
+    var t=optText(m);
+    return row(cart[m.id]+" × "+m.name+(t?"<br><small>"+t+"</small>":""),money(cart[m.id]*up(m)));
+  }).join("")+row("Total incl. tax",money(T.tot),"t");
+
+  $("#cname").value=session&&session.name?session.name:"";
+  $("#confirm").showModal();
+});
+
+function stopScanner(){
+  if(qrScanner){
+    var old=qrScanner;
+    qrScanner=null;
+    old.stop().catch(function(){}).finally(function(){
+      old.clear();
+    });
+  }
+  scanBusy=false;
+}
+
+function openTableScanner(){
+  $("#scanErr").textContent="";
+  $("#scan").showModal();
+
+  if(!window.Html5Qrcode){
+    $("#scanErr").textContent="QR scanner could not load. Check your internet connection and reload the page.";
+    return;
+  }
+
+  qrScanner=new Html5Qrcode("qr-reader");
+
+  qrScanner.start(
+    {facingMode:"environment"},
+    {fps:10,qrbox:{width:230,height:230}},
+
+    function(decoded){
+
+      if(scanBusy)return;
+      scanBusy=true;
+
+      // Read the table number from the scanned QR URL.
+      var table=getValidTableNumber(decoded);
+
+      if(!table){
+        scanBusy=false;
+        $("#scanErr").textContent="Invalid QR code. Scan an Oak & Bean table URL, such as https://www.democafe.com/table?=12";
+        return;
+      }
+
+      // The scanned QR is the final source of the table number.
+      orderTable=table;
+
+      // Update the page header using the scanned table number.
+      updateTableDisplay(table);
+
+      stopScanner();
+      $("#scan").close();
+
+      var T=totals();
+      var now=new Date();
+
+      $("#wbody").innerHTML=
+        row("Scanned table",orderTable)+
+        row("Date",now.toLocaleDateString([],{
+          weekday:"long",day:"numeric",month:"long",year:"numeric"
+        }))+
+        row("Time",now.toLocaleTimeString([],{
+          hour:"numeric",minute:"2-digit",second:"2-digit"
+        }))+
+        row("Items",plural(T.n))+
+        row("Total incl. tax",money(T.tot),"t");
+
+      $("#wyes").textContent="Yes, place order for Table "+orderTable;
+      $("#warn").showModal();
+
+    },
+
+    function(){}
+  ).catch(function(err){
+    $("#scanErr").textContent="Camera could not start. Allow camera access and make sure this page is opened over HTTPS. "+String(err||"");
+  });
+}
+
+$("#next").addEventListener("click",function(){
+  if(!totals().n)return;
+
+  $("#confirm").close();
+  openTableScanner();
+});
+
+$("#scanCancel").addEventListener("click",function(){
+  stopScanner();
+  $("#scan").close();
+  $("#confirm").showModal();
+});
+
+$("#scan").addEventListener("close",function(){
+  stopScanner();
+});
+
+$("#wback").addEventListener("click",function(){
+  $("#warn").close();
+  $("#confirm").showModal();
+});
+
+$("#wyes").addEventListener("click",function(){
+  var T=totals();
+
+  if(!T.n||!orderTable)return;
+
+  var id=load("ob_counter_v1",100)+1;
+  save("ob_counter_v1",id);
+
+  orders.push({
+    id:id,
+    ts:Date.now(),
+    table:orderTable,
+    name:$("#cname").value.trim(),
+    acct:session?session.email:null,
+
+    items:inCart().map(function(m){
+      return{
+        id:m.id,
+        name:m.name,
+        q:cart[m.id],
+        p:up(m),
+        o:optText(m)
+      };
+    }),
+
+    sub:T.sub,
+    tax:T.tax,
+    tot:T.tot
+  });
+
+  save("ob_orders_v1",orders);
+
+  cart={};
+  mods={};
+  query="";
+  orderTable=null;
+  $("#q").value="";
+  $("#warn").close();
+
+  show("orders");
+  toast("Order #"+id+" placed. Pay at the counter.");
+});
+
+document.addEventListener("submit",function(e){
+  if(e.target.id!=="aform")return;
+
+  e.preventDefault();
+
+  var email=$("#aemail").value.trim().toLowerCase();
+  var pw=$("#apw").value;
+  var name=$("#aname")?$("#aname").value.trim():"";
+
+  function fail(m){
+    authErr=m;
+    $("#aerr").textContent=m;
+  }
+
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+    return fail("Enter a valid email address.");
+
+  if(pw.length<6)
+    return fail("Password must be at least 6 characters.");
+
+  hash(pw).then(function(h){
+    var acc=accounts[email];
+
+    if(mode==="signup"){
+      if(acc)return fail("An account with this email exists. Try logging in.");
+
+      accounts[email]={
+        name:name||email.split("@")[0],
+        h:h
+      };
+
+      save("ob_accounts_v1",accounts);
+      signIn(email,accounts[email].name);
+
+    }else if(!acc){
+      fail("No account with this email. Try signing up.");
+
+    }else if(acc.h!==h){
+      fail("Incorrect password.");
+
+    }else{
+      signIn(email,acc.name);
+    }
+  });
+});
+
+renderMenu();
+renderBadge();
+
+})();
+</script>
+</body>
+</html>
