@@ -132,7 +132,6 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 
 /* ---------- Hamburger drawer and home ---------- */
 .burger{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;border:1.5px solid var(--line);background:var(--card)}
-dialog#drawer{margin:0 0 0 auto;width:min(300px,85vw);max-width:none;height:100dvh;max-height:100dvh;border-radius:22px 0 0 22px;padding:calc(18px + env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) 18px 18px}
 .drawer-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
 #drawer ul{list-style:none;padding:0}
 #drawer li button{width:100%;min-height:54px;padding:0 16px;text-align:left;border-radius:14px;font-weight:600}
@@ -193,7 +192,6 @@ main>section{animation:rise .3s ease-out}
 .enter>:nth-child(n+4){animation-delay:.15s}
 .bump{animation:bump .3s ease-out}
 dialog[open]{animation:sheet .3s cubic-bezier(.2,.8,.2,1)}
-dialog#drawer[open]{animation:slide .3s cubic-bezier(.2,.8,.2,1)}
 dialog[open]::backdrop{animation:fade .3s}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}}
 @keyframes sheet{from{opacity:0;transform:translateY(40px)}}
@@ -298,6 +296,52 @@ dialog{overscroll-behavior:contain}
   #list .info{font-size:.95rem}
 }
 .float.show.away{display:none}
+
+/* ---------- Navigation drawer ---------- */
+.drawer{position:fixed;top:0;right:0;bottom:0;left:0;z-index:40;visibility:hidden;transition:visibility 0s .25s}
+.drawer.open{visibility:visible;transition:none}
+.drawer-shade{position:absolute;top:0;right:0;bottom:0;left:0;background:#0a120e99;opacity:0;transition:opacity .25s;touch-action:none}
+.drawer-panel{position:absolute;top:0;right:0;bottom:0;width:80%;max-width:320px;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);border-radius:22px 0 0 22px;padding:calc(16px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) 16px;transform:translateX(100%);transition:transform .25s ease-out}
+.drawer.open .drawer-shade{opacity:1}
+.drawer.open .drawer-panel{transform:none}
+html.locked,html.locked body{overflow:hidden}
+.burger{width:46px;height:46px;cursor:pointer}
+.burger svg,.burger{pointer-events:auto}
+
+/* Header stays on screen on phones and tablets */
+@media(max-width:1023px){
+  .app{padding-top:0}
+  .bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:6;background:var(--bg);padding:10px 0;min-height:66px}
+  #chipbar{top:calc(env(safe-area-inset-top,0px) + 66px)}
+  #order{scroll-margin-top:140px}
+}
+
+/* ---------- Tabs wrap; only the items under them scroll ---------- */
+#chips,#filters,#v-menu #chips{flex-wrap:wrap;overflow:visible}
+#chipbar{position:static;flex-wrap:nowrap}
+.scrollbox{position:relative;min-width:0;margin-bottom:12px}
+#list,#olist{overflow-y:auto;max-height:max(240px,calc(100dvh - 210px));margin:0;padding:2px 18px 2px 0}
+@media(min-width:1024px){#list{max-height:max(320px,calc(100dvh - 350px))}}
+.vtrack{position:absolute;top:2px;right:0;bottom:2px;width:14px;cursor:pointer;touch-action:none}
+.vtrack::before{content:"";position:absolute;top:0;bottom:0;right:2px;width:6px;border-radius:99px;background:var(--tint)}
+.vtrack i{position:absolute;right:2px;width:6px;border-radius:99px;background:var(--green)}
+/* No visible scrollbar on the item lists */
+.vtrack{display:none}
+#list,#olist{padding-right:0;scrollbar-width:none}
+
+/* ---------- Borderless header ---------- */
+.bar .burger{border:0;background:var(--tint);color:var(--green)}
+.bar::after{content:"";position:absolute;left:0;right:0;top:100%;height:12px;background:linear-gradient(var(--bg),transparent);pointer-events:none}
+@media(max-width:1023px){
+  .bar{margin:0 -12px;padding-left:12px;padding-right:12px}
+}
+@media(min-width:1024px){
+  .bar{position:fixed;top:0;left:0;right:0;z-index:4;height:calc(72px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) max(32px,calc((100% - 1216px) / 2)) 0;background:var(--bg)}
+  .tabs{left:50%;right:auto;top:env(safe-area-inset-top,0px);width:360px;transform:translateX(-50%);padding:10px 0 0;background:transparent;border:0;gap:6px}
+  .tab{flex-direction:row;gap:8px;min-height:52px;border-radius:99px;font-size:.95rem}
+  .tab[aria-current=page]{box-shadow:none;background:var(--tint)}
+  .tab .badge{position:static}
+}
 </style>
 </head>
 <body>
@@ -340,11 +384,9 @@ dialog{overscroll-behavior:contain}
     <h1>What can we get you?</h1>
     <input id="q" type="search" placeholder="Search the menu" aria-label="Search the menu" autocomplete="off">
     <div id="chipbar">
-      <button class="arrow" id="prev" type="button" aria-label="Scroll categories left">&#8249;</button>
       <div class="chips" id="chips" role="group" aria-label="Menu categories"></div>
-      <button class="arrow" id="nxt" type="button" aria-label="Scroll categories right">&#8250;</button>
     </div>
-    <div id="list" tabindex="0" role="region" aria-label="Menu items"></div>
+    <div class="scrollbox"><div id="list" tabindex="0" role="region" aria-label="Menu items"></div><div class="vtrack" data-for="list" aria-hidden="true"><i></i></div></div>
     <section class="card" id="order">
       <h2>Your order</h2>
       <div id="lines"></div>
@@ -357,7 +399,7 @@ dialog{overscroll-behavior:contain}
     <h1>My orders</h1>
     <p class="sub">Everything ordered from this device. No account needed.</p>
     <div class="chips" id="filters"></div>
-    <div id="olist" tabindex="0" role="region" aria-label="Your orders"></div>
+    <div class="scrollbox"><div id="olist" tabindex="0" role="region" aria-label="Your orders"></div><div class="vtrack" data-for="olist" aria-hidden="true"><i></i></div></div>
   </section>
 
   <section id="v-acct" hidden>
@@ -395,15 +437,18 @@ dialog{overscroll-behavior:contain}
   <button class="tab" data-tab="orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>Orders<span class="badge" id="badge" hidden></span></button>
 </nav>
 
-<dialog id="drawer" aria-label="Navigation">
-  <div class="drawer-head"><h2>More</h2><button class="burger" type="button" data-close="drawer" aria-label="Close navigation">&#10005;</button></div>
-  <nav aria-label="More">
-    <ul>
-      <li><button type="button" data-tab="settings">Settings</button></li>
-      <li><button type="button" data-tab="acct">Account</button></li>
-    </ul>
-  </nav>
-</dialog>
+<div class="drawer" id="drawer">
+  <div class="drawer-shade" data-shut="1"></div>
+  <div class="drawer-panel" role="dialog" aria-modal="true" aria-label="Navigation">
+    <div class="drawer-head"><h2>More</h2><button class="burger" id="shut" type="button" data-shut="1" aria-label="Close navigation">&#10005;</button></div>
+    <nav aria-label="More">
+      <ul>
+        <li><button type="button" data-tab="settings">Settings</button></li>
+        <li><button type="button" data-tab="acct">Account</button></li>
+      </ul>
+    </nav>
+  </div>
+</div>
 
 <dialog id="opt" aria-labelledby="oth">
   <h2 id="oth"></h2>
@@ -456,6 +501,24 @@ var MENU=[
 ["capp",0,"Cappuccino","Espresso with thick milk foam",450,"sugar shot"],
 ["moch",0,"Mocha","Espresso, dark chocolate, steamed milk",500,"sugar shot"],
 ["amer",0,"Americano","Espresso topped with hot water",375,"sugar shot"],
+["espr",0,"Espresso","A single short, strong shot",300,"sugar shot"],
+["dopp",0,"Doppio","A double shot of espresso",350,"sugar"],
+["rist",0,"Ristretto","A shorter, more concentrated shot",325,"sugar shot"],
+["lung",0,"Lungo","A longer pull with more water",350,"sugar shot"],
+["macc",0,"Macchiato","Espresso marked with milk foam",375,"sugar shot"],
+["cort",0,"Cortado","Espresso with an equal splash of warm milk",400,"sugar shot"],
+["latt",0,"Caffè latte","Espresso with plenty of steamed milk",475,"sugar shot"],
+["vanl",0,"Vanilla latte","Latte with vanilla syrup",525,"sugar shot"],
+["carl",0,"Caramel latte","Latte with caramel syrup",525,"sugar shot"],
+["hazl",0,"Hazelnut latte","Latte with hazelnut syrup",525,"sugar shot"],
+["cmac",0,"Caramel macchiato","Vanilla milk, espresso and caramel drizzle",550,"sugar shot"],
+["wmoc",0,"White mocha","Espresso, white chocolate, steamed milk",550,"sugar shot"],
+["breve",0,"Caffè breve","Espresso with steamed half-and-half",500,"sugar shot"],
+["vien",0,"Vienna coffee","Espresso topped with whipped cream",450,"sugar shot"],
+["redy",0,"Red eye","Filter coffee with a shot of espresso",425,"sugar shot"],
+["filt",0,"Filter coffee","Freshly brewed drip coffee",325,"sugar"],
+["affo",0,"Affogato","Espresso poured over vanilla ice cream",550,"shot"],
+["iame",0,"Iced Americano","Espresso and cold water over ice",400,"sugar shot ice"],
 ["iced",1,"Iced latte","Espresso over ice with cold milk",525,"sugar shot ice"],
 ["cold",1,"Cold brew","Steeped for 18 hours, served over ice",500,"sugar ice"],
 ["lemo",1,"Fresh lemonade","Squeezed to order, lightly sweet",400,"sugar ice"],
@@ -638,10 +701,14 @@ function updateScroll(){
     el.classList.toggle("more-up",el.scrollTop>4);
     el.classList.toggle("more-down",el.scrollHeight-el.clientHeight-el.scrollTop>4);
   });
-  var c=$("#chips"),over=c.scrollWidth-c.clientWidth>4;
-  $("#prev").hidden=$("#nxt").hidden=!over;
-  $("#prev").disabled=c.scrollLeft<=4;
-  $("#nxt").disabled=c.scrollLeft>=c.scrollWidth-c.clientWidth-4;
+  document.querySelectorAll(".vtrack").forEach(function(t){
+    var el=$("#"+t.dataset.for),max=el.scrollHeight-el.clientHeight;
+    t.hidden=max<=4;
+    if(t.hidden)return;
+    var h=t.clientHeight,th=Math.max(36,h*el.clientHeight/el.scrollHeight),i=t.firstChild;
+    i.style.height=th+"px";
+    i.style.top=(h-th)*Math.min(1,el.scrollTop/max)+"px";
+  });
 }
 /* Keeps the selected category in view without moving the page. */
 function centreChip(){
@@ -800,6 +867,22 @@ function signIn(email,name){
   toast("Welcome, "+name);
 }
 
+function setDrawer(open){
+  $("#drawer").classList.toggle("open",open);
+  document.documentElement.classList.toggle("locked",open);
+  $("#burger").setAttribute("aria-expanded",String(open));
+  [".app",".tabs","#float"].forEach(function(sel){$(sel).inert=open});
+}
+function openDrawer(){
+  setDrawer(true);
+  setTimeout(function(){$("#shut").focus({preventScroll:true})},50);
+}
+function closeDrawer(refocus){
+  if(!$("#drawer").classList.contains("open"))return;
+  setDrawer(false);
+  if(refocus)$("#burger").focus({preventScroll:true});
+}
+
 function show(t){
   tab=t;
 
@@ -812,7 +895,7 @@ function show(t){
     else b.removeAttribute("aria-current");
   });
 
-  if($("#drawer").open)$("#drawer").close();
+  closeDrawer();
   if(t==="home")renderHome();
   if(t==="orders")renderOrders();
   if(t==="acct"){authErr="";renderAcct()}
@@ -900,18 +983,18 @@ document.addEventListener("click",function(e){
   },{passive:true});
 });
 window.addEventListener("resize",updateScroll);
-$("#prev").addEventListener("click",function(){$("#chips").scrollLeft-=$("#chips").clientWidth*.7});
-$("#nxt").addEventListener("click",function(){$("#chips").scrollLeft+=$("#chips").clientWidth*.7});
-/* A mouse wheel moves the category row sideways. */
-$("#chips").addEventListener("wheel",function(e){
-  var c=e.currentTarget,max=c.scrollWidth-c.clientWidth;
-  if(Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;
-  if((e.deltaY<0&&c.scrollLeft<=0)||(e.deltaY>0&&c.scrollLeft>=max-1))return;
-  e.preventDefault();
-  c.style.scrollBehavior="auto";
-  c.scrollLeft+=e.deltaY;
-  c.style.scrollBehavior="";
-},{passive:false});
+
+/* Drag or tap an item scrollbar */
+document.querySelectorAll(".vtrack").forEach(function(t){
+  function drag(e){
+    var el=$("#"+t.dataset.for),r=t.getBoundingClientRect(),th=t.firstChild.offsetHeight;
+    var f=Math.max(0,Math.min(1,(e.clientY-r.top-th/2)/(r.height-th)));
+    el.scrollTop=f*(el.scrollHeight-el.clientHeight);
+  }
+  t.addEventListener("pointerdown",function(e){t.setPointerCapture(e.pointerId);drag(e)});
+  t.addEventListener("pointermove",function(e){if(t.hasPointerCapture(e.pointerId))drag(e)});
+});
+
 
 /* Hide the floating cart bar once the real order button is on screen */
 if(window.IntersectionObserver){
@@ -920,7 +1003,14 @@ if(window.IntersectionObserver){
   },{rootMargin:"0px 0px -70px 0px"}).observe($("#place"));
 }
 
-$("#burger").addEventListener("click",function(){$("#drawer").showModal()});
+$("#burger").setAttribute("aria-expanded","false");
+$("#burger").addEventListener("click",openDrawer);
+$("#drawer").addEventListener("click",function(e){
+  if(e.target.closest("[data-shut]"))closeDrawer(e.detail===0);
+});
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape"&&$("#drawer").classList.contains("open"))closeDrawer(true);
+});
 
 $("#q").addEventListener("input",function(e){
   query=e.target.value;
@@ -932,7 +1022,7 @@ $("#float").addEventListener("click",function(){
   $("#order").scrollIntoView({behavior:"smooth"});
 });
 
-["drawer","opt","confirm","warn","scan"].forEach(function(id){
+["opt","confirm","warn","scan"].forEach(function(id){
   $("#"+id).addEventListener("click",function(e){
     if(e.target===this)this.close();
   });
