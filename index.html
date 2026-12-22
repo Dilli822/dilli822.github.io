@@ -348,6 +348,10 @@ html.locked,html.locked body{overflow:hidden}
 .ico img{width:100%;height:100%;object-fit:cover;display:block}
 .subtabs .chip{flex:1;min-width:0;padding:10px 4px}
 #curlist,#langlist{margin:12px 0 4px}
+
+/* Category tabs: one row, swipe sideways, no scrollbar */
+#v-menu #chips,#filters{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+#v-menu #chips::-webkit-scrollbar,#filters::-webkit-scrollbar{display:none}
 </style>
 </head>
 <body>
@@ -1516,6 +1520,19 @@ applyTheme();
 renderHome();
 renderMenu();
 renderBadge();
+
+
+/* Mouse wheel scrolls the category tabs sideways */
+["#chips","#filters"].forEach(function(sel){
+  var el=$(sel);
+  el.addEventListener("wheel",function(e){
+    if(el.scrollWidth<=el.clientWidth||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
+    var max=el.scrollWidth-el.clientWidth;
+    if((e.deltaY<0&&el.scrollLeft<=0)||(e.deltaY>0&&el.scrollLeft>=max-1))return;
+    e.preventDefault();
+    el.scrollLeft+=e.deltaY;
+  },{passive:false});
+});
 
 })();
 </script>
