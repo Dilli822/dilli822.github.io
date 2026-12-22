@@ -331,6 +331,8 @@ html.locked,html.locked body{overflow:hidden}
 
 /* ---------- Borderless header ---------- */
 .bar .burger{border:0;background:var(--tint);color:var(--green)}
+.burger{padding:0}
+.burger svg{display:block}
 .bar::after{content:"";position:absolute;left:0;right:0;top:100%;height:12px;background:linear-gradient(var(--bg),transparent);pointer-events:none}
 @media(max-width:1023px){
   .bar{margin:0 -12px;padding-left:12px;padding-right:12px}
