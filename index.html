@@ -344,6 +344,10 @@ html.locked,html.locked body{overflow:hidden}
   .tab[aria-current=page]{box-shadow:none;background:var(--tint)}
   .tab .badge{position:static}
 }
+.ico{overflow:hidden}
+.ico img{width:100%;height:100%;object-fit:cover;display:block}
+.subtabs .chip{flex:1;min-width:0;padding:10px 4px}
+#curlist,#langlist{margin:12px 0 4px}
 </style>
 </head>
 <body>
@@ -411,6 +415,12 @@ html.locked,html.locked body{overflow:hidden}
 
   <section id="v-settings" hidden>
     <h1>Settings</h1>
+    <div class="seg subtabs" role="group" aria-label="Settings sections">
+      <button type="button" class="chip" data-sub="theme" aria-pressed="true">Theme</button>
+      <button type="button" class="chip" data-sub="cur" aria-pressed="false">Currency</button>
+      <button type="button" class="chip" data-sub="lang" aria-pressed="false">Language</button>
+    </div>
+    <div id="sub-theme">
     <div class="card">
       <h2>Change theme</h2>
       <p class="muted">Your choice is saved on this device.</p>
@@ -427,6 +437,18 @@ html.locked,html.locked body{overflow:hidden}
       <small>Colours are adjusted if needed so text stays readable. The background colour applies in light mode.</small>
 
       <button class="btn sec" id="reset" type="button">Reset to green and white</button>
+    </div>
+    </div>
+    <div class="card" id="sub-cur" hidden>
+      <h2>Currency</h2>
+      <p class="muted">Other currencies are approximate. You pay in US dollars at the counter.</p>
+      <div id="curlist"></div>
+      <small>Rates checked in December 2026. They do not update automatically.</small>
+    </div>
+    <div class="card" id="sub-lang" hidden>
+      <h2>Language</h2>
+      <p class="muted">Item names and descriptions stay as the café wrote them.</p>
+      <div id="langlist"></div>
     </div>
   </section>
 </main>
@@ -554,7 +576,12 @@ var ICON={
 };
 
 var $=function(s){return document.querySelector(s)};
-var money=function(c){return "$"+(c/100).toFixed(2)};
+/* code: name, symbol, units per 1 US dollar (checked December 2026) */
+var CURRENCIES={USD:["US dollar","$",1],NPR:["Nepalese rupee","Rs ",147.65],INR:["Indian rupee","₹",92.2],EUR:["Euro","€",0.93],GBP:["British pound","£",0.777],AUD:["Australian dollar","A$",1.542]};
+var currency="USD",lang="en";
+var money=function(c){var r=CURRENCIES[currency];return r[1]+(c/100*r[2]).toFixed(2)};
+function approx(){return currency==="USD"?"":'<small class="approx">Other currencies are approximate. You pay in US dollars at the counter.</small>'}
+function locale(){return lang==="ne"?"ne-NP":lang==="hi"?"hi-IN":[]}
 var esc=function(s){
   return String(s).replace(/[&<>"]/g,function(c){
     return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];
@@ -572,11 +599,24 @@ function save(k,v){
   try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}
 }
 
+/* Menu saved by the staff page (oak-and-bean-admin.html) */
+function loadMenu(){
+  var d=load("ob_menu_v1",null);
+  if(!d||!Array.isArray(d.cats)||!d.cats.length||!Array.isArray(d.items))return;
+  CATS=d.cats.map(String);
+  MENU=d.items.filter(function(m){return m&&/^[a-z0-9]+$/i.test(m.id)&&CATS.indexOf(m.cat)>-1}).map(function(m){
+    return{id:m.id,cat:m.cat,name:String(m.name),desc:String(m.desc||""),p:Math.max(0,Math.round(+m.p)||0),
+      img:/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(m.img||"")?m.img:"",
+      opts:(m.opts||[]).filter(function(k){return O.hasOwnProperty(k)})};
+  });
+}
+loadMenu();
+
 var orders=load("ob_orders_v1",[]);
 var accounts=load("ob_accounts_v1",{});
 var session=load("ob_session_v1",null);
 
-var cart={},mods={},cat="Coffee",query="",tab="home",filter="all",mode="login",authErr="";
+var cart={},mods={},cat=CATS[0],query="",tab="home",filter="all",mode="login",authErr="";
 var STEPS=["Received","Preparing","Ready","Served"];
 
 /*
@@ -687,7 +727,7 @@ function stepper(id,q){
 }
 function chips(list,attr,sel){
   return list.map(function(f){
-    return '<button class="chip" data-'+attr+'="'+f[0]+'" aria-pressed="'+(sel===f[0])+'">'+f[1]+'</button>';
+    return '<button class="chip" data-'+attr+'="'+esc(f[0])+'" aria-pressed="'+(sel===f[0])+'">'+esc(f[1])+'</button>';
   }).join("");
 }
 
@@ -733,20 +773,20 @@ function renderMenu(){
   $("#list").innerHTML=rows.map(function(m){
     var n=cart[m.id]||0,t=optText(m);
 
-    return '<article class="card item'+(n?" in":"")+'"><div class="ico"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICON[m.cat]+'</svg></div><div class="info"><b>'+m.name+'</b><p>'+m.desc+'</p><strong>'+money(up(m))+'</strong>'+
+    return '<article class="card item'+(n?" in":"")+'"><div class="ico">'+(m.img?'<img src="'+m.img+'" alt="" loading="lazy">':'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICON[m.cat]||ICON["Coffee"])+'</svg>')+'</div><div class="info"><b>'+esc(m.name)+'</b><p>'+esc(m.desc)+'</p><strong>'+money(up(m))+'</strong>'+
     (n?(t?'<p>✓ '+t+'</p>':'')+noteHtml(noteText(m.id)):'')+'</div>'+
     (n?'<button class="cust" data-cust="'+m.id+'">Customise</button>':'')+
-    (n?stepper(m.id,n):'<button class="round" data-act="inc" data-id="'+m.id+'" aria-label="Add '+m.name+'">+</button>')+'</article>';
+    (n?stepper(m.id,n):'<button class="round" data-act="inc" data-id="'+m.id+'" aria-label="Add '+esc(m.name)+'">+</button>')+'</article>';
   }).join("")||'<p class="sub">Nothing matches. Try a shorter word, like “latte”.</p>';
 
   var T=totals();
 
   $("#lines").innerHTML=inCart().map(function(m){
     var t=optText(m);
-    return '<div class="line"><div class="info"><b>'+m.name+'</b><small>'+money(up(m))+' each'+(t?" · "+t:"")+'</small>'+noteHtml(noteText(m.id))+'</div>'+stepper(m.id,cart[m.id])+'<strong>'+money(cart[m.id]*up(m))+'</strong></div>';
+    return '<div class="line"><div class="info"><b>'+esc(m.name)+'</b><small>'+money(up(m))+' each'+(t?" · "+t:"")+'</small>'+noteHtml(noteText(m.id))+'</div>'+stepper(m.id,cart[m.id])+'<strong>'+money(cart[m.id]*up(m))+'</strong></div>';
   }).join("")||'<p class="sub">Your cup is empty. Tap + to add something.</p>';
 
-  $("#sums").innerHTML=row("Subtotal",money(T.sub))+row("Tax (8%)",money(T.tax))+row("Total",money(T.tot),"t");
+  $("#sums").innerHTML=row("Subtotal",money(T.sub))+row("Tax (8%)",money(T.tax))+row("Total",money(T.tot),"t")+approx();
 
   $("#place").disabled=!T.n;
   $("#place").textContent="Place order · "+money(T.tot);
@@ -797,7 +837,7 @@ function renderOrders(){
   $("#olist").innerHTML=list.filter(function(o){
     return filter==="all"||(filter==="active"?isAct(o):!isAct(o));
   }).map(function(o){
-    var when=new Date(o.ts).toLocaleString([],{
+    var when=new Date(o.ts).toLocaleString(locale(),{
       weekday:"short",day:"numeric",month:"short",year:"numeric",
       hour:"numeric",minute:"2-digit",second:"2-digit"
     });
@@ -805,7 +845,7 @@ function renderOrders(){
     return '<article class="card">'+row("<b>Order #"+o.id+"</b>","<b>"+STEPS[o.status||0]+"</b>")+'<small>'+when+' · Table '+esc(o.table)+(o.name?" · "+esc(o.name):"")+'</small>'+
     o.items.map(function(i){
       return row(i.q+" × "+esc(i.name)+(i.o?"<br><small>"+esc(i.o)+"</small>":"")+noteHtml(i.note),money(i.q*i.p));
-    }).join("")+row("Total",money(o.tot),"t")+'</article>';
+    }).join("")+row("Total",money(o.tot),"t")+approx()+'</article>';
   }).join("")||'<p class="sub">No orders to show.</p><button class="btn" data-tab="menu">Browse the menu</button>';
   updateScroll();
 
@@ -816,7 +856,7 @@ function renderHome(){
   var active=mine().filter(function(o){return(o.status||0)<3})[0];
   $("#home-active").innerHTML=active?'<div class="card">'+row("<b>Order #"+active.id+"</b>","<b>"+STEPS[active.status||0]+"</b>")+'<button class="btn sec" data-tab="orders">View my orders</button></div>':"";
   $("#home-cats").innerHTML=CATS.map(function(c){
-    return '<button type="button" data-go="'+c+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICON[c]+'</svg>'+c+'</button>';
+    return '<button type="button" data-go="'+esc(c)+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICON[c]||ICON["Coffee"])+'</svg>'+esc(c)+'</button>';
   }).join("");
 }
 
@@ -963,6 +1003,9 @@ document.addEventListener("click",function(e){
   }
 
   else if(d.tab)show(d.tab);
+  else if(d.sub)showSub(d.sub);
+  else if(d.cur){currency=d.cur;save("ob_currency_v1",currency);refreshAll();$('[data-cur="'+d.cur+'"]').focus({preventScroll:true})}
+  else if(d.lang){lang=d.lang;save("ob_lang_v1",lang);refreshAll();translate(document.body);$('[data-lang="'+d.lang+'"]').focus({preventScroll:true})}
   else if(d.go){cat=d.go;query="";$("#q").value="";show("menu")}
   else if(d.preset){var t=THEMES[d.preset];setTheme({p:t[1],bg:t[2]});$('[data-preset="'+d.preset+'"]').focus()}
   else if(d.look!==undefined){setTheme({mode:d.look});$('[data-look="'+d.look+'"]').focus()}
@@ -1036,8 +1079,8 @@ $("#place").addEventListener("click",function(){
 
   $("#clines").innerHTML=inCart().map(function(m){
     var t=optText(m);
-    return row(cart[m.id]+" × "+m.name+(t?"<br><small>"+t+"</small>":"")+noteHtml(noteText(m.id)),money(cart[m.id]*up(m)));
-  }).join("")+row("Total incl. tax",money(T.tot),"t");
+    return row(cart[m.id]+" × "+esc(m.name)+(t?"<br><small>"+t+"</small>":"")+noteHtml(noteText(m.id)),money(cart[m.id]*up(m)));
+  }).join("")+row("Total incl. tax",money(T.tot),"t")+approx();
 
   $("#cname").value=session&&session.name?session.name:"";
   $("#confirm").showModal();
@@ -1082,7 +1125,7 @@ function openTableScanner(){
 
       if(!table){
         scanBusy=false;
-        $("#scanErr").textContent="Invalid QR code. Scan an Oak & Bean cafe-placed table QR Scan. Thanks";
+        $("#scanErr").textContent="Invalid QR code. Scan an Oak & Bean table URL, such as https://www.democafe.com/table?=12";
         return;
       }
 
@@ -1100,14 +1143,14 @@ function openTableScanner(){
 
       $("#wbody").innerHTML=
         row("Scanned table",orderTable)+
-        row("Date",now.toLocaleDateString([],{
+        row("Date",now.toLocaleDateString(locale(),{
           weekday:"long",day:"numeric",month:"long",year:"numeric"
         }))+
-        row("Time",now.toLocaleTimeString([],{
+        row("Time",now.toLocaleTimeString(locale(),{
           hour:"numeric",minute:"2-digit",second:"2-digit"
         }))+
         row("Items",plural(T.n))+
-        row("Total incl. tax",money(T.tot),"t");
+        row("Total incl. tax",money(T.tot),"t")+approx();
 
       $("#wyes").textContent="Yes, place order for Table "+orderTable;
       $("#warn").showModal();
@@ -1327,6 +1370,147 @@ $("#reset").addEventListener("click",function(){
   toast("Theme reset");
 });
 if(darkQuery.addEventListener)darkQuery.addEventListener("change",applyTheme);
+
+/* Update at once when staff save changes in another tab */
+window.addEventListener("storage",function(e){
+  if(e.key!=="ob_menu_v1")return;
+  if(e.newValue===null)return location.reload();
+  loadMenu();
+  Object.keys(cart).forEach(function(id){if(!byId(id)){delete cart[id];delete mods[id]}});
+  if(CATS.indexOf(cat)<0)cat=CATS[0];
+  if($("#opt").open)$("#opt").close();
+  if($("#confirm").open)$("#confirm").close();
+  if($("#warn").open)$("#warn").close();
+  renderHome();
+  renderMenu();
+});
+
+/* ----- Currency and language settings ----- */
+var LANGS=[["en","English"],["ne","नेपाली"],["hi","हिन्दी"]];
+var savedCur=load("ob_currency_v1","USD"),savedLang=load("ob_lang_v1","en");
+if(CURRENCIES.hasOwnProperty(savedCur))currency=savedCur;
+if(savedLang==="ne"||savedLang==="hi")lang=savedLang;
+
+/* English: [Nepali, Hindi] */
+var WORDS={
+"Home":["गृह","होम"],"Menu":["मेनु","मेन्यू"],"Orders":["अर्डरहरू","ऑर्डर"],"Settings":["सेटिङ","सेटिंग्स"],"Account":["खाता","खाता"],"More":["थप","और"],
+"Table":["टेबल","टेबल"],"Open navigation":["मेनु खोल्नुहोस्","मेनू खोलें"],"Close navigation":["मेनु बन्द गर्नुहोस्","मेनू बंद करें"],
+"Welcome to Oak & Bean":["Oak & Bean मा स्वागत छ","Oak & Bean में आपका स्वागत है"],
+"Order from your table and pay at the counter.":["आफ्नो टेबलबाट अर्डर गर्नुहोस् र काउन्टरमा भुक्तानी गर्नुहोस्।","अपनी टेबल से ऑर्डर करें और काउंटर पर भुगतान करें।"],
+"Browse the menu":["मेनु हेर्नुहोस्","मेन्यू देखें"],"How to order":["अर्डर कसरी गर्ने","ऑर्डर कैसे करें"],
+"Add items from the menu.":["मेनुबाट परिकार थप्नुहोस्।","मेन्यू से चीज़ें जोड़ें।"],
+"Check your order, then scan the QR code on your table.":["अर्डर जाँच्नुहोस्, अनि टेबलको QR कोड स्क्यान गर्नुहोस्।","ऑर्डर जाँचें, फिर टेबल का QR कोड स्कैन करें।"],
+"Confirm, and pay at the counter.":["पुष्टि गर्नुहोस् र काउन्टरमा भुक्तानी गर्नुहोस्।","पुष्टि करें और काउंटर पर भुगतान करें।"],
+"What can we get you?":["तपाईंलाई के ल्याइदिऊँ?","आपके लिए क्या लाएँ?"],"Search the menu":["मेनुमा खोज्नुहोस्","मेन्यू में खोजें"],
+"Coffee":["कफी","कॉफ़ी"],"Cold drinks":["चिसो पेय","ठंडे पेय"],"Bakery":["बेकरी","बेकरी"],"Brunch":["ब्रन्च","ब्रंच"],
+"Customise":["आफ्नो अनुसार","अपनी पसंद"],"Remove one":["एउटा घटाउनुहोस्","एक घटाएँ"],"Add one":["एउटा थप्नुहोस्","एक बढ़ाएँ"],
+"Nothing matches. Try a shorter word, like “latte”.":["केही भेटिएन। “latte” जस्तो छोटो शब्द खोज्नुहोस्।","कुछ नहीं मिला। “latte” जैसा छोटा शब्द आज़माएँ।"],
+"Your order":["तपाईंको अर्डर","आपका ऑर्डर"],"Your cup is empty. Tap + to add something.":["तपाईंको कप खाली छ। थप्न + थिच्नुहोस्।","आपका कप खाली है। जोड़ने के लिए + दबाएँ।"],
+"Subtotal":["उप-जम्मा","उप-योग"],"Tax (8%)":["कर (८%)","कर (8%)"],"Total":["जम्मा","कुल"],"Total incl. tax":["कर सहित जम्मा","कर सहित कुल"],
+"Tap what you’d like.":["आफूलाई चाहिएको थिच्नुहोस्।","जो चाहिए उसे दबाएँ।"],"Free":["निःशुल्क","मुफ़्त"],
+"Add sugar":["चिनी थप्नुहोस्","चीनी डालें"],"Extra shot":["थप शट","अतिरिक्त शॉट"],"Extra ice":["थप बरफ","ज़्यादा बर्फ़"],"Warm it up":["तताइदिनुहोस्","गर्म करें"],"Extra butter":["थप बटर","ज़्यादा मक्खन"],"Extra egg":["थप अण्डा","अतिरिक्त अंडा"],"Chilli sauce on the side":["खुर्सानी सस छुट्टै","चिली सॉस अलग से"],"No chilli":["खुर्सानी नहाल्नुहोस्","मिर्च नहीं"],"Extra honey":["थप मह","ज़्यादा शहद"],
+"Note for this item (optional)":["यो परिकारका लागि टिप्पणी (ऐच्छिक)","इस चीज़ के लिए नोट (वैकल्पिक)"],"e.g. less foam, please":["जस्तै: फिँज कम राख्नुहोस्","जैसे: झाग कम रखें"],
+"For allergies, please also tell our staff.":["एलर्जी भए कर्मचारीलाई पनि भन्नुहोस्।","एलर्जी हो तो स्टाफ़ को भी बताएँ।"],
+"Confirm your order":["अर्डर पुष्टि गर्नुहोस्","ऑर्डर की पुष्टि करें"],"Check your items, then scan the QR code on your current table.":["परिकार जाँच्नुहोस्, अनि आफ्नो टेबलको QR कोड स्क्यान गर्नुहोस्।","अपनी चीज़ें जाँचें, फिर अपनी टेबल का QR कोड स्कैन करें।"],
+"Your name (optional)":["तपाईंको नाम (ऐच्छिक)","आपका नाम (वैकल्पिक)"],"Continue":["अगाडि बढ्नुहोस्","आगे बढ़ें"],"Back to my order":["अर्डरमा फर्कनुहोस्","ऑर्डर पर वापस जाएँ"],
+"Before you send":["पठाउनुअघि","भेजने से पहले"],"Once sent, your order goes straight to the kitchen and":["पठाएपछि तपाईंको अर्डर सिधै भान्सामा जान्छ र","भेजने के बाद आपका ऑर्डर सीधे रसोई में जाता है और"],"cannot be changed or cancelled":["परिवर्तन वा रद्द गर्न सकिँदैन","बदला या रद्द नहीं किया जा सकता"],
+"here. Please check your items, sugar and extras, and tell our staff about any allergies. Payment is at the counter.":["। कृपया परिकार, चिनी र थप कुरा जाँच्नुहोस्, र कुनै एलर्जी भए कर्मचारीलाई भन्नुहोस्। भुक्तानी काउन्टरमा हुन्छ।","। कृपया अपनी चीज़ें, चीनी और अतिरिक्त चीज़ें जाँचें, और कोई एलर्जी हो तो स्टाफ़ को बताएँ। भुगतान काउंटर पर होगा।"],
+"Yes, place my order":["हो, मेरो अर्डर पठाउनुहोस्","हाँ, मेरा ऑर्डर भेजें"],"Go back and check":["फर्केर जाँच्नुहोस्","वापस जाकर जाँचें"],
+"Scanned table":["स्क्यान गरिएको टेबल","स्कैन की गई टेबल"],"Date":["मिति","तारीख़"],"Time":["समय","समय"],"Items":["परिकार","चीज़ें"],
+"Scan your table QR code":["टेबलको QR कोड स्क्यान गर्नुहोस्","अपनी टेबल का QR कोड स्कैन करें"],"Scan the QR code on the table where you are sitting. This is required for every order.":["तपाईं बसेको टेबलको QR कोड स्क्यान गर्नुहोस्। हरेक अर्डरमा यो आवश्यक छ।","जिस टेबल पर बैठे हैं उसका QR कोड स्कैन करें। हर ऑर्डर के लिए यह ज़रूरी है।"],"Cancel":["रद्द गर्नुहोस्","रद्द करें"],
+"QR scanner could not load. Check your internet connection and reload the page.":["QR स्क्यानर लोड भएन। इन्टरनेट जाँचेर पेज फेरि खोल्नुहोस्।","QR स्कैनर लोड नहीं हुआ। इंटरनेट जाँचकर पेज दोबारा खोलें।"],
+"My orders":["मेरा अर्डरहरू","मेरे ऑर्डर"],"Everything ordered from this device. No account needed.":["यस उपकरणबाट गरिएका सबै अर्डर। खाता चाहिँदैन।","इस डिवाइस से किए गए सभी ऑर्डर। खाते की ज़रूरत नहीं।"],
+"No orders to show.":["देखाउने कुनै अर्डर छैन।","दिखाने के लिए कोई ऑर्डर नहीं।"],"View my orders":["मेरा अर्डर हेर्नुहोस्","मेरे ऑर्डर देखें"],
+"Received":["प्राप्त भयो","मिल गया"],"Preparing":["तयार हुँदै","बन रहा है"],"Ready":["तयार","तैयार"],"Served":["पस्कियो","परोसा गया"],
+"Spent":["खर्च","खर्च"],"Log out":["बाहिर निस्कनुहोस्","लॉग आउट"],"Log in":["लग इन","लॉग इन"],"Sign up":["दर्ता गर्नुहोस्","साइन अप"],"Create account":["खाता बनाउनुहोस्","खाता बनाएँ"],
+"Optional. An account keeps your order history on this device. You can always order as a guest.":["ऐच्छिक। खाताले यस उपकरणमा अर्डर इतिहास राख्छ। तपाईं अतिथिका रूपमा पनि अर्डर गर्न सक्नुहुन्छ।","वैकल्पिक। खाता इस डिवाइस पर आपका ऑर्डर इतिहास रखता है। आप मेहमान के रूप में भी ऑर्डर कर सकते हैं।"],
+"Name (optional)":["नाम (ऐच्छिक)","नाम (वैकल्पिक)"],"Email":["इमेल","ईमेल"],"Password":["पासवर्ड","पासवर्ड"],"At least 6 characters":["कम्तीमा ६ अक्षर","कम से कम 6 अक्षर"],"Continue as guest":["अतिथिका रूपमा जारी राख्नुहोस्","मेहमान के रूप में जारी रखें"],
+"Enter a valid email address.":["मान्य इमेल ठेगाना लेख्नुहोस्।","सही ईमेल पता लिखें।"],"Password must be at least 6 characters.":["पासवर्ड कम्तीमा ६ अक्षरको हुनुपर्छ।","पासवर्ड कम से कम 6 अक्षर का होना चाहिए।"],"An account with this email exists. Try logging in.":["यो इमेलको खाता पहिल्यै छ। लग इन गर्नुहोस्।","इस ईमेल का खाता पहले से है। लॉग इन करें।"],"No account with this email. Try signing up.":["यो इमेलको खाता छैन। दर्ता गर्नुहोस्।","इस ईमेल का कोई खाता नहीं। साइन अप करें।"],"Incorrect password.":["पासवर्ड मिलेन।","गलत पासवर्ड।"],"Logged out":["बाहिर निस्कनुभयो","लॉग आउट हो गया"],
+"Theme":["थिम","थीम"],"Currency":["मुद्रा","मुद्रा"],"Language":["भाषा","भाषा"],"Change theme":["थिम बदल्नुहोस्","थीम बदलें"],"Your choice is saved on this device.":["तपाईंको रोजाइ यसै उपकरणमा सुरक्षित हुन्छ।","आपकी पसंद इसी डिवाइस पर सहेजी जाती है।"],
+"Appearance":["रूप","रूप-रंग"],"Auto":["स्वतः","ऑटो"],"Light":["उज्यालो","लाइट"],"Dark":["अँध्यारो","डार्क"],"Colour theme":["रङ थिम","रंग थीम"],
+"Green & white":["हरियो र सेतो","हरा और सफ़ेद"],"Blue":["निलो","नीला"],"Purple":["बैजनी","बैंगनी"],"Pink":["गुलाबी","गुलाबी"],"Red":["रातो","लाल"],"Orange":["सुन्तला","नारंगी"],"Teal":["हरियो-निलो","टील"],
+"Make your own":["आफ्नै बनाउनुहोस्","अपनी थीम बनाएँ"],"Main colour":["मुख्य रङ","मुख्य रंग"],"Background colour":["पृष्ठभूमि रङ","पृष्ठभूमि रंग"],
+"Colours are adjusted if needed so text stays readable. The background colour applies in light mode.":["अक्षर पढिने राख्न आवश्यक परे रङ मिलाइन्छ। पृष्ठभूमि रङ उज्यालो मोडमा लागू हुन्छ।","टेक्स्ट पढ़ने लायक रहे, इसलिए ज़रूरत पर रंग समायोजित होते हैं। पृष्ठभूमि रंग लाइट मोड में लागू होता है।"],
+"Reset to green and white":["हरियो र सेतोमा फर्काउनुहोस्","हरे और सफ़ेद पर लौटें"],"Theme reset":["थिम पूर्ववत् भयो","थीम रीसेट हो गई"],
+"Other currencies are approximate. You pay in US dollars at the counter.":["अन्य मुद्राका मूल्य अनुमानित हुन्। काउन्टरमा अमेरिकी डलरमा भुक्तानी गर्नुहोस्।","अन्य मुद्राओं के दाम अनुमानित हैं। काउंटर पर भुगतान अमेरिकी डॉलर में होगा।"],
+"Rates checked in December 2026. They do not update automatically.":["विनिमय दर डिसेम्बर २०२६ मा जाँचिएको। यो आफैं अद्यावधिक हुँदैन।","दरें दिसंबर 2026 में जाँची गईं। ये अपने-आप अपडेट नहीं होतीं।"],
+"Item names and descriptions stay as the café wrote them.":["परिकारका नाम र विवरण क्याफेले लेखेकै भाषामा रहन्छन्।","चीज़ों के नाम और विवरण वैसे ही रहते हैं जैसे कैफ़े ने लिखे हैं।"],
+"US dollar":["अमेरिकी डलर","अमेरिकी डॉलर"],"Nepalese rupee":["नेपाली रुपैयाँ","नेपाली रुपया"],"Indian rupee":["भारतीय रुपैयाँ","भारतीय रुपया"],"Euro":["युरो","यूरो"],"British pound":["ब्रिटिश पाउन्ड","ब्रिटिश पाउंड"],"Australian dollar":["अस्ट्रेलियन डलर","ऑस्ट्रेलियाई डॉलर"]
+};
+function word(en,i){return WORDS.hasOwnProperty(en)?WORDS[en][i]:en}
+function list(str,i){return str.split(", ").map(function(x){return word(x,i)}).join(", ")}
+/* Text that contains a number or a name: [pattern, Nepali, Hindi] */
+var PATTERNS=[
+[/^Place order · (.+)$/,"अर्डर गर्नुहोस् · $1","ऑर्डर करें · $1"],
+[/^View order · (.+)$/,"अर्डर हेर्नुहोस् · $1","ऑर्डर देखें · $1"],
+[/^(\d+) items?$/,"$1 वटा","$1 चीज़ें"],
+[/^Done · (.+) each$/,"भयो · प्रति $1","हो गया · प्रति $1"],
+[/^Yes, place order for Table (\d+)$/,"हो, टेबल $1 का लागि पठाउनुहोस्","हाँ, टेबल $1 के लिए भेजें"],
+[/^All \((\d+)\)$/,"सबै ($1)","सभी ($1)"],
+[/^Active Order \((\d+)\)$/,"चालु अर्डर ($1)","चालू ऑर्डर ($1)"],
+[/^Past Order \((\d+)\)$/,"पुराना अर्डर ($1)","पुराने ऑर्डर ($1)"],
+[/^Order #(\d+)$/,"अर्डर #$1","ऑर्डर #$1"],
+[/^Order #(\d+) placed\. Pay at the counter\.$/,"अर्डर #$1 पठाइयो। काउन्टरमा भुक्तानी गर्नुहोस्।","ऑर्डर #$1 भेज दिया गया। काउंटर पर भुगतान करें।"],
+[/^Welcome, (.+)$/,"स्वागत छ, $1","स्वागत है, $1"],
+[/^(.+) added$/,"$1 थपियो","$1 जोड़ा गया"],
+[/^Note: (.+)$/,"टिप्पणी: $1","नोट: $1"]
+];
+function say(en){
+  var i=lang==="ne"?0:1,m;
+  if(WORDS.hasOwnProperty(en))return WORDS[en][i];
+  if((m=en.match(/^([☐☑✓]) (.+)$/)))return m[1]+" "+list(m[2],i);
+  if((m=en.match(/^(\S+(?: \S+)?) each(?: · (.+))?$/)))return(i?"प्रति ":"प्रति ")+m[1]+(m[2]?" · "+list(m[2],i):"");
+  if((m=en.match(/^Tap what you’d like\. This applies to all (\d+) in your order\.$/)))
+    return WORDS["Tap what you’d like."][i]+" "+(i?"यह आपके ऑर्डर की सभी "+m[1]+" पर लागू होगा।":"यो अर्डरका सबै "+m[1]+" वटामा लागू हुन्छ।");
+  if(/ · Table /.test(en))return en.replace(" · Table "," · "+WORDS.Table[i]+" ");
+  for(var k=0;k<PATTERNS.length;k++)if(PATTERNS[k][0].test(en))return en.replace(PATTERNS[k][0],PATTERNS[k][i+1]);
+  if(en.indexOf(", ")>-1&&en.split(", ").every(function(x){return WORDS.hasOwnProperty(x)}))return list(en,i);
+  return en;
+}
+/* Remembers the English on each piece of text so it can be switched back. */
+function swap(store,key,current,write){
+  if(store[key+"Out"]!==current)store[key+"En"]=current;
+  var en=store[key+"En"],t=en.replace(/\s+/g," ").trim();
+  var out=lang==="en"||!t?en:en.match(/^\s*/)[0]+say(t)+en.match(/\s*$/)[0];
+  store[key+"Out"]=out;
+  if(out!==current)write(out);
+}
+function translate(root){
+  var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n;
+  while((n=w.nextNode())){
+    if(/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName))continue;
+    swap(n,"t",n.nodeValue,function(v){n.nodeValue=v});
+  }
+  root.querySelectorAll("[placeholder],[aria-label]").forEach(function(el){
+    ["placeholder","aria-label"].forEach(function(a){
+      if(el.hasAttribute(a))swap(el,a,el.getAttribute(a),function(v){el.setAttribute(a,v)});
+    });
+  });
+  document.documentElement.lang=lang;
+}
+new MutationObserver(function(){translate(document.body)}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["placeholder","aria-label"]});
+
+function choice(attr,value,on,label,side){
+  return '<button type="button" class="opt" data-'+attr+'="'+value+'" aria-pressed="'+on+'"><span>'+label+'</span><span>'+(on?"✓":side)+'</span></button>';
+}
+function renderChoices(){
+  $("#curlist").innerHTML=Object.keys(CURRENCIES).map(function(k){
+    return choice("cur",k,currency===k,CURRENCIES[k][0],CURRENCIES[k][1].trim());
+  }).join("");
+  $("#langlist").innerHTML=LANGS.map(function(l){return choice("lang",l[0],lang===l[0],l[1],"")}).join("");
+}
+function showSub(name){
+  ["theme","cur","lang"].forEach(function(n){$("#sub-"+n).hidden=n!==name});
+  document.querySelectorAll("[data-sub]").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.sub===name)});
+}
+function refreshAll(){
+  renderChoices();
+  renderHome();
+  renderMenu();
+  renderOrders();
+}
+renderChoices();
+translate(document.body);
 
 applyTheme();
 renderHome();
