@@ -234,12 +234,70 @@ dialog[open]::backdrop{animation:fade .3s}
   #list .info{flex-basis:112px}
   #list .ico{width:60px;height:60px}
 }
-@media(max-width:359px){#list .ico{display:none}.arrow{width:32px;height:32px}}
+@media(max-width:359px){.arrow{width:32px;height:32px}}
 
 /* Hidden scrollbars: swipe, wheel and arrows still scroll */
 #list,#olist,#order,#chips,#filters{scrollbar-width:none;-ms-overflow-style:none}
 #list::-webkit-scrollbar,#olist::-webkit-scrollbar,#order::-webkit-scrollbar,#chips::-webkit-scrollbar,#filters::-webkit-scrollbar{display:none;width:0;height:0}
 #list,#olist{padding-right:4px}
+
+/* ---------- Touch and alignment ---------- */
+button,input,label{touch-action:manipulation}
+button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;line-height:1.2}
+input{-webkit-appearance:none;appearance:none}
+input[type=color]{-webkit-appearance:auto;appearance:auto}
+html:has(dialog[open]){overflow:hidden}
+dialog{overscroll-behavior:contain}
+.tabs{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
+#list,#olist{-webkit-mask-image:none;mask-image:none}
+
+/* Every menu card uses the same grid */
+#list .item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"ico info act";align-items:center;gap:12px}
+#list .item.in{grid-template-areas:"ico info info" "cust cust act"}
+#list .ico{grid-area:ico}
+#list .info{grid-area:info}
+#list .round,#list .step{grid-area:act;justify-self:end;margin:0}
+#list .cust{grid-area:cust;justify-self:start;margin:0;min-height:46px}
+.round,.step button{display:grid;place-items:center;padding:0;line-height:1}
+.step button{width:42px;height:42px}
+.line{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px}
+.line>strong{margin:0;min-width:62px;text-align:right;font-variant-numeric:tabular-nums}
+
+/* Phones and tablets: one natural page scroll, no boxes scrolling inside it */
+@media(max-width:1023px){
+  #list,#olist{max-height:none;overflow:visible;padding:0;margin:0 0 12px}
+}
+@media(max-width:599px){
+  .line{grid-template-columns:minmax(0,1fr) auto;row-gap:8px}
+  .line>.info{grid-column:1;grid-row:1}
+  .line>strong{grid-column:2;grid-row:1}
+  .line>.step{grid-column:1/-1;grid-row:2;justify-self:end}
+  .card{box-shadow:0 1px 3px #0000000f}
+  h1{font-size:1.7rem}
+}
+
+/* Touch screens: swipe the categories, lighter effects */
+@media(hover:none) and (pointer:coarse){
+  .arrow{display:none}
+  #chips{scroll-snap-type:none;scroll-behavior:auto}
+  .enter>*,.steam,main>section{animation:none}
+  button{transition:transform .08s}
+}
+.brand,.table{white-space:nowrap}
+.brand{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.table{flex:none}
+@media(max-width:379px){
+  .bar{gap:8px}
+  .logo{width:36px;height:36px;font-size:.75rem}
+  .brand{font-size:1rem}
+  .table{padding:6px 10px;font-size:.85rem}
+  h1{font-size:1.45rem}
+  #list .item{column-gap:10px;padding:12px}
+  #list .ico{display:grid;width:46px;height:46px;border-radius:14px}
+  #list .ico svg{width:26px;height:26px}
+  #list .info{font-size:.95rem}
+}
+.float.show.away{display:none}
 </style>
 </head>
 <body>
@@ -385,7 +443,7 @@ dialog[open]::backdrop{animation:fade .3s}
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script defer src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 
 <script>
 (function(){
@@ -606,8 +664,9 @@ function renderMenu(){
   $("#list").innerHTML=rows.map(function(m){
     var n=cart[m.id]||0,t=optText(m);
 
-    return '<article class="card item"><div class="ico"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICON[m.cat]+'</svg></div><div class="info"><b>'+m.name+'</b><p>'+m.desc+'</p><strong>'+money(up(m))+'</strong>'+
-    (n?(t?'<p>✓ '+t+'</p>':'')+noteHtml(noteText(m.id))+'<button class="cust" data-cust="'+m.id+'">Customise </button>':'')+'</div>'+
+    return '<article class="card item'+(n?" in":"")+'"><div class="ico"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICON[m.cat]+'</svg></div><div class="info"><b>'+m.name+'</b><p>'+m.desc+'</p><strong>'+money(up(m))+'</strong>'+
+    (n?(t?'<p>✓ '+t+'</p>':'')+noteHtml(noteText(m.id)):'')+'</div>'+
+    (n?'<button class="cust" data-cust="'+m.id+'">Customise</button>':'')+
     (n?stepper(m.id,n):'<button class="round" data-act="inc" data-id="'+m.id+'" aria-label="Add '+m.name+'">+</button>')+'</article>';
   }).join("")||'<p class="sub">Nothing matches. Try a shorter word, like “latte”.</p>';
 
@@ -835,7 +894,10 @@ document.addEventListener("click",function(e){
 });
 
 ["#list","#olist","#chips"].forEach(function(sel){
-  $(sel).addEventListener("scroll",updateScroll,{passive:true});
+  $(sel).addEventListener("scroll",function(){
+    if(updateScroll.wait)return;
+    updateScroll.wait=requestAnimationFrame(function(){updateScroll.wait=0;updateScroll()});
+  },{passive:true});
 });
 window.addEventListener("resize",updateScroll);
 $("#prev").addEventListener("click",function(){$("#chips").scrollLeft-=$("#chips").clientWidth*.7});
@@ -850,6 +912,13 @@ $("#chips").addEventListener("wheel",function(e){
   c.scrollLeft+=e.deltaY;
   c.style.scrollBehavior="";
 },{passive:false});
+
+/* Hide the floating cart bar once the real order button is on screen */
+if(window.IntersectionObserver){
+  new IntersectionObserver(function(entries){
+    $("#float").classList.toggle("away",entries[entries.length-1].isIntersecting);
+  },{rootMargin:"0px 0px -70px 0px"}).observe($("#place"));
+}
 
 $("#burger").addEventListener("click",function(){$("#drawer").showModal()});
 
